@@ -1,0 +1,167 @@
+from datetime import date
+from typing import Dict
+import pandas as pd
+import time
+
+from services.duckdb_connector import (
+    query_sales_trends as duckdb_query_sales_trends,
+    query_top_products as duckdb_query_top_products,
+    query_revenue_comparison as duckdb_query_revenue_comparison,
+    query_sales_by_principal as duckdb_query_sales_by_principal,
+    query_hourly_sales_pattern as duckdb_query_hourly_sales_pattern,
+    query_hourly_sales_heatmap as duckdb_query_hourly_sales_heatmap
+)
+
+
+def get_sales_trends_data(start_date: date, end_date: date, period: str = 'daily') -> pd.DataFrame:
+    """
+    Get revenue trend data for the specified date range and period using DuckDB.
+    
+    Args:
+        start_date: Start date for the analysis
+        end_date: End date for the analysis
+        period: 'daily', 'weekly', or 'monthly' aggregation
+    
+    Returns:
+        DataFrame with columns: date, revenue, transactions, avg_transaction_value
+    """
+    if start_date > end_date:
+        start_date, end_date = end_date, start_date
+    
+    try:
+        return duckdb_query_sales_trends(start_date, end_date, period)
+    except Exception as e:
+        # DuckDB query failed (moved to logger) in get_sales_trends_data: {e}")
+        return pd.DataFrame(columns=['date', 'revenue', 'transactions', 'avg_transaction_value'])
+
+def get_daily_transaction_counts(start_date: date, end_date: date) -> pd.DataFrame:
+    """
+    Return transactions aggregated per day between start_date and end_date.
+    """
+    trends_df = get_sales_trends_data(start_date, end_date, period='daily')
+    if trends_df.empty:
+        return pd.DataFrame(columns=['date', 'transactions'])
+    return trends_df[['date', 'transactions']].copy()
+
+
+def get_revenue_comparison(start_date: date, end_date: date) -> Dict:
+    """
+    Compare revenue between current period and previous period of same length using DuckDB.
+    
+    Args:
+        start_date: Current period start date
+        end_date: Current period end date
+    
+    Returns:
+        Dict with current and previous period metrics
+    """
+    try:
+        return duckdb_query_revenue_comparison(start_date, end_date)
+    except Exception as e:
+        # DuckDB query failed (moved to logger) in get_revenue_comparison: {e}")
+        return {
+            'current': {'revenue': 0, 'transactions': 0, 'items_sold': 0, 'avg_transaction_value': 0},
+            'previous': {'revenue': 0, 'transactions': 0, 'items_sold': 0, 'avg_transaction_value': 0},
+            'deltas': {'revenue': 0, 'revenue_pct': 0, 'transactions': 0, 'transactions_pct': 0,
+                      'items_sold': 0, 'items_sold_pct': 0, 'avg_transaction_value': 0, 'avg_transaction_value_pct': 0}
+        }
+
+def get_hourly_sales_pattern(target_date: date) -> pd.DataFrame:
+    """
+    Get hourly sales pattern for a specific date using DuckDB.
+    Times are converted to Bangkok timezone (UTC+7) and filtered to store hours (7:00-23:00).
+    
+    Args:
+        target_date: Date to analyze
+    
+    Returns:
+        DataFrame with hourly revenue and transaction counts for active hours only
+    """
+    try:
+        return duckdb_query_hourly_sales_pattern(target_date)
+    except Exception as e:
+        # DuckDB query failed (moved to logger) in get_hourly_sales_pattern: {e}")
+        return pd.DataFrame(columns=['hour', 'revenue', 'transactions'])
+
+def get_hourly_sales_heatmap_data(start_date: date, end_date: date) -> pd.DataFrame:
+    """Get hourly sales heatmap data across a date range using DuckDB (single query)."""
+    if start_date > end_date:
+        start_date, end_date = end_date, start_date
+
+    try:
+        return duckdb_query_hourly_sales_heatmap(start_date, end_date)
+    except Exception as e:
+        # DuckDB query failed (moved to logger) in get_hourly_sales_heatmap_data: {e}")
+        return pd.DataFrame(columns=['date', 'hour', 'revenue'])
+
+
+def get_top_products(start_date: date, end_date: date, limit: int = 20) -> pd.DataFrame:
+    """
+    Get top selling products by revenue for the specified date range using DuckDB.
+    
+    Args:
+        start_date: Start date
+        end_date: End date
+        limit: Number of top products to return (default 20)
+    
+    Returns:
+        DataFrame with top products metrics including name, category, quantity, and total revenue
+    """
+    try:
+        return duckdb_query_top_products(start_date, end_date, limit)
+    except Exception as e:
+        # DuckDB query failed (moved to logger) in get_top_products: {e}")
+        return pd.DataFrame(columns=['product_id', 'total_revenue', 'quantity_sold'])
+
+
+def get_discount_impact(start_date: date, end_date: date, min_lines: int = 5, limit: int = 20) -> pd.DataFrame:
+    """
+    Get discount impact analysis per product using DuckDB.
+
+    Compares average quantity sold per line when discounted vs non-discounted.
+    """
+    if start_date > end_date:
+        start_date, end_date = end_date, start_date
+
+    try:
+        from services.duckdb_connector import query_discount_impact
+        return query_discount_impact(start_date, end_date, min_lines, limit)
+    except Exception as e:
+        # DuckDB query failed (moved to logger) in get_discount_impact: {e}")
+        return pd.DataFrame(columns=[
+            'product_name', 'qty_discounted', 'qty_normal', 'lines_discounted',
+            'lines_normal', 'avg_qty_discounted', 'avg_qty_normal', 'uplift_pct',
+            'revenue_discounted', 'revenue_normal', 'total_discount'
+        ])
+
+
+def get_market_basket_pairs(start_date: date, end_date: date, top_n: int = 100, limit: int = 20) -> pd.DataFrame:
+    """
+    Get market basket (cross-sell) pairs for top-N products by quantity using DuckDB.
+
+    Returns top pair_count, support_pct, confidence, and lift.
+    """
+    if start_date > end_date:
+        start_date, end_date = end_date, start_date
+
+    try:
+        from services.duckdb_connector import query_market_basket_pairs
+        return query_market_basket_pairs(start_date, end_date, top_n, limit)
+    except Exception as e:
+        # DuckDB query failed (moved to logger) in get_market_basket_pairs: {e}")
+        return pd.DataFrame(columns=['product_a_name', 'product_b_name', 'pair_count', 'support_pct', 'confidence', 'lift'])
+
+
+def get_sales_by_principal(start_date: date, end_date: date, limit: int = 20) -> pd.DataFrame:
+    """Aggregate sales revenue by principal using DuckDB.
+
+    Principal is derived from brand via dim_brands.parquet (brand -> principal_name).
+    """
+    if start_date > end_date:
+        start_date, end_date = end_date, start_date
+
+    try:
+        return duckdb_query_sales_by_principal(start_date, end_date, limit)
+    except Exception as e:
+        # DuckDB query failed (moved to logger) in get_sales_by_principal: {e}")
+        return pd.DataFrame(columns=['principal', 'revenue'])

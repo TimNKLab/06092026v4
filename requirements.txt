@@ -1,0 +1,31 @@
+# --- Core Dashboard ---
+dash==2.18.2
+dash-mantine-components==2.4.0
+dash-ag-grid==31.2.0
+plotly
+pandas
+numpy
+gunicorn==23.0.0
+Flask-Caching>=2.3.1
+
+# --- Admin UI ---
+streamlit>=1.35.0
+
+# --- Process Manager ---
+supervisor>=4.2.0
+
+# --- ETL Engine ---
+polars
+duckdb
+pyarrow
+python-dotenv
+schedule
+odoorpc==0.10.1
+pydantic
+openpyxl
+psutil
+
+# --- Removed (Deprecated) ---
+# celery
+# redis
+# dash-extensions (unused, caused Dash 3.0 conflicts)

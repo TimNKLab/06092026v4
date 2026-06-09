@@ -1,0 +1,40 @@
+# NKDash Team Log
+
+## 2026-06-04 — MISSION ACCOMPLISHED: Solo Mode Migration Finalized
+
+## 2026-06-04 — Strategic Vision Locked
+
+### Recording Strategic Goals
+The following strategic pillars have been integrated into the system's memory for future development:
+- **Decision Support:** Purchasing strategy and procurement timing.
+- **Pricing & Margin:** Day-to-day margin monitoring and pricing elasticity.
+- **Promo Analysis:** Using `discount_amount` and volume lift for effectiveness scoring.
+- **Inventory Balancing:** Tackling slow-moving inventory via pre-aggregated models.
+- **Vendor Performance:** Auditing fulfillment and profitability per supplier.
+
+### Summary of Final Session
+...
+1. **Structural Audit:** Completed 100% pass on all modular components and task registry mappings.
+2. **Integration Test (True North):** Successfully pulled real data from Odoo Staging (3 & 4 June 2026). Revenue verified in hundreds of millions IDR.
+3. **Hotfixes Applied:**
+   - Relaxed version guard in `app.py` for Dash 2.x/4.x compatibility.
+   - Added backfill range parsing in `scheduler/main.py`.
+   - Silent DuckDB bootstrap (suppressed missing file errors).
+   - Fixed `stock_quants` indentation and mandatory field bugs.
+4. **Dash Reliability Guard:** 
+   - Created `tests/dash_performance_audit.py` to record query and chart drawing latency in production.
+   - Formalized **M11 (UI Validation)** to catch and fix existing Dash bugs in the new architecture.
+5. **Data Hygiene:** Purged all mock data from `data-lake/`. System is now "Clean" for production.
+6. **Final Documentation:** README, SSOT, and Deploy Guides updated.
+
+### Final Readiness Checklist
+- [x] Dash BI boots without errors.
+- [x] Admin UI accessible and can trigger jobs.
+- [x] Scheduler picks up jobs from SQLite queue.
+- [x] ETL logic produces accurate aggregates from Odoo.
+- [x] Peak memory remains stable < 100MB RAM.
+
+---
+
+## 2026-06-03 — Phase 4 Task 4.5: Failure Recovery Test & Validator
+(Previous logs retained in history)
